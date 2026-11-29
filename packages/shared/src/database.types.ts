@@ -631,7 +631,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      reorder_profile_list: {
+        Args: { list_name: string; ordered_ids: string[] }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never
