@@ -1,12 +1,14 @@
 // The field dictionary for autofill: every form field ApplyFlow knows, the words that point
 // to each one, and what autofill does with it. Field detection uses it to turn a label like
 // "Legal First Name *" into FIRST_NAME, and autofill reads each field's behavior from here
-// instead of having it written into its own code.
+// instead of having it written into its own code. The matching itself is done by normalizeClue
+// and matchField, at the bottom of this file.
 //
 // To add a field: add its name to FIELD_TYPES, then give it an entry in FIELD_DICTIONARY.
 // TypeScript shows an error until both are done.
 // To add a keyword: add it to the field's keywords, written the way forms write it
-// (e.g. "e-mail", "first name"). Each keyword can only belong to one field; a test checks this.
+// (e.g. "e-mail", "first name"). Capitals and punctuation don't matter: keywords are cleaned
+// the same way as labels. Each keyword can only belong to one field; a test checks this.
 
 // What autofill does with a field. The extension shows each one as a color.
 // "fill": filled in automatically (green).
@@ -17,7 +19,8 @@ export const FIELD_BEHAVIORS = ["fill", "review", "needs_you"] as const;
 // A type that only allows one of the behaviors above, e.g. "review".
 export type FieldBehavior = (typeof FIELD_BEHAVIORS)[number];
 
-// Every form field ApplyFlow knows, grouped by behavior.
+// Every form field ApplyFlow knows, grouped by behavior. The order also breaks ties: when two
+// fields match a label equally well, matchField picks the one listed first.
 export const FIELD_TYPES = [
   // fill
   "FIRST_NAME",
@@ -406,3 +409,63 @@ export const FIELD_DICTIONARY: Record<FieldType, FieldDefinition> = {
     autocomplete: "bday",
   },
 };
+
+// Cleans a piece of text from a form (a label, a placeholder, an input's name) so it can be
+// compared with the keywords: lowercase, then every run of characters that aren't letters or
+// digits, spaces included, becomes a single space, which also collapses repeated spaces.
+// "Legal First Name *" → "legal first name", "E-mail Address:" → "e mail address".
+// \p{L} is any letter and \p{N} any number character, in any alphabet, so "Prénom" keeps its é.
+// The u flag at the end is what makes \p{...} work.
+const NOT_LETTER_OR_DIGIT = /[^\p{L}\p{N}]+/gu;
+
+export function normalizeClue(text: string): string {
+  return text.toLowerCase().replace(NOT_LETTER_OR_DIGIT, " ").trim();
+}
+
+// Every keyword, cleaned with normalizeClue when this file loads, next to its field.
+// Labels are cleaned before they're matched, so keywords have to be cleaned the same way:
+// otherwise the keyword "e-mail" would never match the label "E-mail", which cleans to "e mail".
+// Built in FIELD_TYPES order, which matchField relies on to break ties.
+const CLEANED_KEYWORDS = FIELD_TYPES.flatMap((field) =>
+  FIELD_DICTIONARY[field].keywords.map((keyword) => ({ field, keyword: normalizeClue(keyword) })),
+);
+
+// What matchField returns: the field a clue points to, and how closely it matched.
+// "full": the clue is exactly one of the field's keywords, e.g. "first name".
+// "partial": a keyword is inside a longer clue as whole words, e.g. "first name" in
+// "legal first name". Field detection uses this to decide how sure it is.
+export type FieldMatch = { field: FieldType; match: "full" | "partial" };
+
+// Finds the field a clue points to, or null if none does. The clue must already be cleaned
+// with normalizeClue: field detection cleans each clue first, then calls this.
+//
+// When more than one keyword fits:
+// 1. A full match beats any partial one.
+// 2. Among partial matches, the longest keyword (in characters) wins, since it's the most
+//    specific: "preferred first name" beats "first name", and "company name" beats "name".
+// 3. If two fields still tie, the one listed first in FIELD_TYPES wins, so the same clue
+//    always gives the same answer.
+export function matchField(clue: string): FieldMatch | null {
+  if (clue === "") return null;
+
+  // A space on each side, so a keyword only counts as whole words: " state " is inside
+  // " what state do you live in " but not inside " united states ".
+  const paddedClue = ` ${clue} `;
+  let bestField: FieldType | null = null;
+  let bestLength = 0;
+
+  for (const { field, keyword } of CLEANED_KEYWORDS) {
+    // Rule 1. No two fields share a keyword (a test checks this), so no other field can be a
+    // full match too, and there's no need to keep looking.
+    if (keyword === clue) return { field, match: "full" };
+
+    // Rules 2 and 3. Only a longer keyword replaces the best one so far, so on a tie the field
+    // that came first in FIELD_TYPES keeps it.
+    if (keyword.length > bestLength && paddedClue.includes(` ${keyword} `)) {
+      bestField = field;
+      bestLength = keyword.length;
+    }
+  }
+
+  return bestField === null ? null : { field: bestField, match: "partial" };
+}
