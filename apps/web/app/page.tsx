@@ -1,22 +1,30 @@
-import { APPLICATION_STATUSES } from "@applyflow/shared";
+import { About } from "@/components/landing/about";
+import { Cta } from "@/components/landing/cta";
+import { Features } from "@/components/landing/features";
+import { Hero } from "@/components/landing/hero";
+import { HowItWorks } from "@/components/landing/how-it-works";
+import { Marquee } from "@/components/landing/marquee";
+import { Promises } from "@/components/landing/promises";
+import { Questions } from "@/components/landing/questions";
+import { SiteFooter } from "@/components/landing/site-footer";
+import { SiteHeader } from "@/components/landing/site-header";
 
+// Public homepage (#17). Designs: "Job seeker landing page" in Figma (#6).
 export default function HomePage() {
   return (
-    <main className="mx-auto max-w-xl px-6 py-16">
-      <h1 className="text-3xl font-bold">ApplyFlow</h1>
-      <p className="mt-2 text-slate-600">
-        Application statuses (imported from <code>@applyflow/shared</code>):
-      </p>
-      <ul className="mt-6 flex flex-wrap gap-2">
-        {APPLICATION_STATUSES.map((status) => (
-          <li
-            key={status}
-            className="rounded-full border border-slate-200 bg-white px-3 py-1 text-sm font-medium"
-          >
-            {status}
-          </li>
-        ))}
-      </ul>
-    </main>
+    <>
+      <SiteHeader />
+      <main>
+        <Hero />
+        <Promises />
+        <About />
+        <HowItWorks />
+        <Features />
+        <Marquee />
+        <Cta />
+        <Questions />
+      </main>
+      <SiteFooter />
+    </>
   );
 }

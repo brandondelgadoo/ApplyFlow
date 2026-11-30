@@ -48,12 +48,15 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 
   --color-label: var(--label);
+  --color-hard: var(--hard);
+  --animate-marquee: marquee 40s linear infinite;
   --color-progress: var(--progress);
   --color-rating: var(--rating);
   --color-warning: var(--warning);
 }
 
 :root {
+  --hard: #170d24; /* Hard shadows and outlines (landing page) */
   /* Light theme colors Pages and Surface */
   --background: #ffffff; /*White*/
   --foreground: #170d24; /*Violet Black */
@@ -100,6 +103,7 @@
 
 /* ---------- Dark theme ---------- */
 .dark {
+  --hard: #000000;
   --background: #0f0f14; /* Midnight violet*/
   --foreground: #f9fafb; /* Violet-white */
   --card: #181818; /* Deep aubergine */
@@ -136,6 +140,15 @@
   --sidebar-accent-foreground: #f9fafb;
   --sidebar-border: #2a2a2e;
   --sidebar-ring: #a78bfa;
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
 }
 
 @layer base {
