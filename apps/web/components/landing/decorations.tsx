@@ -10,8 +10,11 @@ import { buttonVariants } from "@/components/ui/button";
  * classes through `cn` so a variant like `pop` can replace the base rounded
  * corners and border instead of both applying.
  */
-export function linkButton(options?: VariantProps<typeof buttonVariants> & { className?: string }) {
-  return cn(buttonVariants(options));
+export function linkButton({
+  className,
+  ...variants
+}: VariantProps<typeof buttonVariants> & { className?: string } = {}) {
+  return cn(buttonVariants(variants), className);
 }
 
 /** ApplyFlow wordmark: violet square with a bolt, as in the Figma app screens. */
