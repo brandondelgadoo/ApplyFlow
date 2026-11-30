@@ -29,6 +29,10 @@ export * from "./api-client";
 // Cleaned job URLs for duplicate checks.
 export * from "./urls";
 
+// The field dictionary for autofill: every form field ApplyFlow knows, how to spot it, and
+// what autofill does with it. See the top of field-dictionary.ts to add a field or keyword.
+export * from "./field-dictionary";
+
 // Data returned by the API.
 export * from "./settings";
 export * from "./profile-data";
